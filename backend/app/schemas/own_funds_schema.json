@@ -1,0 +1,33 @@
+{
+"$schema": "http://json-schema.org/draft-07/schema#",
+"type": "object",
+"required": ["reporting_template","reporting_date","institution","fields"],
+"properties": {
+"reporting_template": {"type":"string"},
+"reporting_date": {"type":"string","format":"date"},
+"institution": {
+"type":"object",
+"properties": {"name":{"type":"string"},"lei":{"type":["string","null"]}},
+"required":["name"]
+},
+"fields": {
+"type":"object",
+"properties": {
+"total_cet1": {
+"type":"object",
+"properties":{
+"value":{"type":["number","null"]},
+"unit":{"type":"string"},
+"source_paragraphs":{"type":"array","items":{"type":"string"}},
+"confidence":{"type":"string"},
+"rationale":{"type":"string"}
+}
+},
+"total_at1": {"$ref":"#/properties/fields/properties/total_cet1"},
+"total_tier2": {"$ref":"#/properties/fields/properties/total_cet1"},
+"total_tier1": {"$ref":"#/properties/fields/properties/total_cet1"},
+"total_own_funds": {"$ref":"#/properties/fields/properties/total_cet1"}
+}
+}
+}
+}

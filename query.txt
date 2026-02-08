@@ -1,0 +1,130 @@
+// QueryPanelSimple.jsx
+import React from "react";
+import axios from "axios";
+
+export default function QueryPanelSimple({ onResult }) {
+  const [query, setQuery] = React.useState("Calculate CET1 and total own funds");
+  const [institution, setInstitution] = React.useState("Bank A");
+  const [ordinaryShares, setOrdinaryShares] = React.useState("120000000");
+  const [retainedEarnings, setRetainedEarnings] = React.useState("30000000");
+
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [result, setResult] = React.useState(null);
+
+  const resetSample = () => {
+    setQuery("Calculate CET1 and total own funds");
+    setInstitution("Bank A");
+    setOrdinaryShares("120000000");
+    setRetainedEarnings("30000000");
+    setError("");
+    setResult(null);
+  };
+
+  const run = async () => {
+    setError("");
+    setResult(null);
+
+    // Simple validation
+    if (!query.trim()) return setError("Please enter a query.");
+    if (!ordinaryShares.trim() || isNaN(Number(ordinaryShares))) return setError("Enter a valid number for Ordinary shares.");
+    if (!retainedEarnings.trim() || isNaN(Number(retainedEarnings))) return setError("Enter a valid number for Retained earnings.");
+
+    const scenario = {
+      institution_name: institution || undefined,
+      ordinary_shares: Number(ordinaryShares),
+      retained_earnings: Number(retainedEarnings),
+    };
+
+    setLoading(true);
+    try {
+      const resp = await axios.post("/query", { query, scenario });
+      setResult(resp.data);
+      setError("");
+      if (typeof onResult === "function") onResult(resp.data);
+    } catch (err) {
+      if (err.response) {
+        setError(`Server ${err.response.status}: ${err.response.data?.error || 'unexpected error'}`);
+      } else {
+        setError("No response from server. Is the backend running? (Check proxy/CORS)");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: 700, margin: "0 auto", padding: 12, background: "white", borderRadius: 8 }}>
+      <h2 style={{ marginBottom: 8 }}>COREP Assistant — Simple</h2>
+
+      <label style={{ display: "block", fontWeight: 600, marginBottom: 4 }}>Ask</label>
+      <textarea
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        rows={3}
+        style={{ width: "100%", padding: 8, marginBottom: 12 }}
+      />
+
+      <label style={{ display: "block", fontWeight: 600, marginBottom: 4 }}>Institution name</label>
+      <input value={institution} onChange={(e) => setInstitution(e.target.value)} style={{ width: "100%", padding: 8, marginBottom: 12 }} />
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <div style={{ flex: 1 }}>
+          <label style={{ display: "block", fontWeight: 600, marginBottom: 4 }}>Ordinary shares</label>
+          <input
+            value={ordinaryShares}
+            onChange={(e) => setOrdinaryShares(e.target.value)}
+            inputMode="numeric"
+            style={{ width: "100%", padding: 8 }}
+          />
+        </div>
+
+        <div style={{ flex: 1 }}>
+          <label style={{ display: "block", fontWeight: 600, marginBottom: 4 }}>Retained earnings</label>
+          <input
+            value={retainedEarnings}
+            onChange={(e) => setRetainedEarnings(e.target.value)}
+            inputMode="numeric"
+            style={{ width: "100%", padding: 8 }}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <button onClick={run} disabled={loading} style={{ padding: "8px 12px", background: "#1f6feb", color: "white", border: "none", borderRadius: 6 }}>
+          {loading ? "Running..." : "Run"}
+        </button>
+        <button onClick={resetSample} style={{ padding: "8px 12px", borderRadius: 6 }}>Reset sample</button>
+      </div>
+
+      {error && <div style={{ marginBottom: 12, color: "crimson" }}>{error}</div>}
+
+      <div style={{ marginBottom: 12, fontSize: 13 }}>
+        <strong>Assembled scenario:</strong>
+        <pre style={{ background: "#f6f8fa", padding: 8, borderRadius: 6 }}>
+{JSON.stringify({
+  institution_name: institution || undefined,
+  ordinary_shares: Number(ordinaryShares || 0),
+  retained_earnings: Number(retainedEarnings || 0),
+}, null, 2)}
+        </pre>
+      </div>
+
+{result !== null && (
+  <div style={{ background: "#f7fdf7", border: "1px solid #e6f4ea", padding: 12, borderRadius: 6 , 
+    color: "#2a5934"
+   }}>
+    <strong>Backend response:</strong>
+    <pre style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>
+      {JSON.stringify(result, null, 2)}
+    </pre>
+  </div>
+)}
+
+
+      <div style={{ marginTop: 10, fontSize: 12, color: "#555" }}>
+        Dev tip: add `"proxy": "http://localhost:8000"` to <code>package.json</code> and use this component's relative `/query` URL to avoid CORS during development.
+      </div>
+    </div>
+  );
+}
