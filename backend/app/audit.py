@@ -1,4 +1,3 @@
-# audit.py — append audit records to a local JSON log
 import json
 import time
 from pathlib import Path

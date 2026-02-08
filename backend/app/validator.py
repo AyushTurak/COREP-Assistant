@@ -1,4 +1,3 @@
-# validator.py — JSON Schema + business checks
 import json
 from pathlib import Path
 from jsonschema import validate, ValidationError
@@ -16,7 +15,7 @@ def schema_validate(payload):
         return False, [str(e)]
 
 
-# small business rule examples
+
 
 def business_checks(payload):
     flags = []
@@ -46,7 +45,7 @@ def business_checks(payload):
                 'message': 'total_own_funds != sum(CET1, AT1, T2)'
             })
 
-    # missing AT1/T2 assumption
+
     if fields.get('total_at1') is None:
         flags.append({
             'level': 'warning',

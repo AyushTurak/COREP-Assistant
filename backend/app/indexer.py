@@ -1,4 +1,4 @@
-# indexer.py — create embeddings and store FAISS index + metadata
+
 import os
 import json
 import numpy as np
@@ -9,7 +9,7 @@ MODEL_NAME = os.environ.get(
     'EMBED_MODEL',
     'sentence-transformers/all-MiniLM-L6-v2'
 )
-EMB_DIM = 384  # for all-MiniLM-L6-v2
+EMB_DIM = 384 
 
 
 class FaissIndexer:
@@ -28,7 +28,7 @@ class FaissIndexer:
             convert_to_numpy=True
         )
 
-        # normalize for inner product similarity
+
         faiss.normalize_L2(embs)
 
         self.index.add(embs)
@@ -41,7 +41,7 @@ class FaissIndexer:
             json.dump(self.metadata, f, indent=2)
 
     def search(self, query, top_k=5):
-        # quick guard: no index built yet
+
         try:
             ntotal = self.index.ntotal
         except Exception:
@@ -56,9 +56,9 @@ class FaissIndexer:
         D, I = self.index.search(q_emb, top_k)
 
         results = []
-        # I is shape (1, top_k), D is shape (1, top_k)
+
         for idx, score in zip(I[0], D[0]):
-            # FAISS sometimes returns -1 for missing results; skip invalid indices
+
             try:
                 idx = int(idx)
             except Exception:

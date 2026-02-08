@@ -1,4 +1,3 @@
-# ingest.py
 import json
 from pathlib import Path
 from PyPDF2 import PdfReader

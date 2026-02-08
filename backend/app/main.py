@@ -1,4 +1,3 @@
-# backend/app/main.py
 import logging
 from pathlib import Path
 import tempfile
@@ -14,20 +13,14 @@ from .llm_controller import call_model, PROMPT_TEMPLATE
 from .validator import schema_validate, business_checks
 from .audit import record_audit
 
-# -----------------------
-# Logging
-# -----------------------
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("corep-main")
 
-# --------------------------------------------------
-# App init
-# --------------------------------------------------
+
 app = FastAPI(title="COREP Assistant - backend")
 
-# --------------------------------------------------
-# CORS middleware (add early)
-# --------------------------------------------------
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -39,9 +32,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --------------------------------------------------
-# Explicit OPTIONS handler (extra-safe preflight handling)
-# --------------------------------------------------
+
 @app.options("/{path:path}")
 async def options_handler(path: str, request: Request):
     origin = request.headers.get("origin", "*")
@@ -56,21 +47,15 @@ async def options_handler(path: str, request: Request):
         },
     )
 
-# --------------------------------------------------
-# Indexer instance
-# --------------------------------------------------
 INDEX = FaissIndexer()
 
-# --------------------------------------------------
-# Bootstrap sample documents at startup
-# --------------------------------------------------
+
 def bootstrap_documents():
     docs_dir = Path(__file__).parent.parent / "sample_docs"
     if not docs_dir.exists():
         logger.warning("bootstrap: sample_docs folder not found (%s). Skipping bootstrap.", docs_dir)
         return
 
-    # only bootstrap if index empty (avoid duplicate indexing)
     try:
         ntotal = getattr(INDEX.index, "ntotal", 0)
     except Exception:
@@ -101,9 +86,6 @@ async def on_startup():
     bootstrap_documents()
     logger.info("Startup complete")
 
-# --------------------------------------------------
-# Routes
-# --------------------------------------------------
 @app.post("/ingest_pdf")
 async def ingest(file: UploadFile = File(...), source_id: Optional[str] = None):
     """
@@ -143,7 +125,6 @@ async def query(payload: Dict[str, Any]):
     if not query_text:
         return JSONResponse({"error": "Missing 'query' in request body."}, status_code=400)
 
-    # Guard: check index exists and has entries
     try:
         ntotal = getattr(INDEX.index, "ntotal", 0)
     except Exception:
@@ -155,7 +136,6 @@ async def query(payload: Dict[str, Any]):
             status_code=400,
         )
 
-    # Run the vector search (protect against index corruption)
     try:
         retrieved = INDEX.search(query_text, top_k=top_k)
     except IndexError as e:
@@ -185,18 +165,18 @@ async def query(payload: Dict[str, Any]):
         return JSONResponse({"error": f"Schema file not found: {schema_path}"}, status_code=500)
     schema_text = schema_path.read_text()
 
-    # Call LLM (note: call_model may return dict with _error or a valid schema)
+
     try:
         llm_out = call_model(scenario, paragraphs, schema_text)
     except Exception as e:
         logger.exception("LLM call failed: %s", e)
         llm_out = {"_raw": None, "_error": f"LLM call failed: {e}"}
 
-    # If model produced an error-like dict, return helpful payload (and still audit)
+
     if isinstance(llm_out, dict) and llm_out.get("_error"):
         ok = False
         schema_errs = [llm_out["_error"]]
-        flags = business_checks({})  # minimal checks
+        flags = business_checks({})  
         audit = record_audit(query_text, scenario, paragraphs, PROMPT_TEMPLATE[:2000], llm_out, flags)
         return {
             "retrieved": paragraphs,
@@ -207,7 +187,7 @@ async def query(payload: Dict[str, Any]):
             "audit_id": audit.get("ts"),
         }
 
-    # Validate schema and run business checks
+
     ok, schema_errs = schema_validate(llm_out)
     flags = business_checks(llm_out)
     audit = record_audit(query_text, scenario, paragraphs, PROMPT_TEMPLATE[:2000], llm_out, flags)

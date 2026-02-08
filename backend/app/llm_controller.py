@@ -1,11 +1,10 @@
-# backend/app/llm_controller.py
 import os
 import openai
 import json
 from pathlib import Path
 from typing import List, Dict, Any
 
-# Read API key from environment (safe)
+
 openai.api_key = os.getenv("OPENAI_API_KEY")
 MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
